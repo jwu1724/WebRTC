@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+    <head>
+        <title>WebRTC 簡易測試</title>
+        <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    </head>
+    <body>
+        <h3>我的 ID: <span id="my-id">...</span></h3>
+        <input type="text" id="remote-id" placeholder="輸入對方的 ID" />
+        <button onclick="makeCall()">撥打視訊</button>
+        <hr />
+        <video id="local-video" autoplay muted style="width: 200px"></video>
+        <video id="remote-video" autoplay style="width: 400px"></video>
+
+        <script>
+            const peer = new Peer(); // 建立連線實體
+            let localStream;
+
+            // 1. 取得自己的 ID 並顯示
+            peer.on(
+                "open",
+                (id) => (document.getElementById("my-id").innerText = id),
+            );
+
+            // 2. 取得攝影機權限
+            navigator.mediaDevices
+                .getUserMedia({ video: true, audio: true })
+                .then((stream) => {
+                    localStream = stream;
+                    document.getElementById("local-video").srcObject = stream;
+                });
+
+            // 3. 監聽呼叫 (被動接聽)
+            peer.on("call", (call) => {
+                call.answer(localStream);
+                call.on("stream", (remoteStream) => {
+                    document.getElementById("remote-video").srcObject =
+                        remoteStream;
+                });
+            });
+
+            // 4. 撥打功能 (主動發起)
+            function makeCall() {
+                const destId = document.getElementById("remote-id").value;
+                const call = peer.call(destId, localStream);
+                call.on("stream", (remoteStream) => {
+                    document.getElementById("remote-video").srcObject =
+                        remoteStream;
+                });
+            }
+        </script>
+    </body>
+</html>
